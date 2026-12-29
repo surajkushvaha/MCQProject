@@ -52,11 +52,11 @@ public partial class UserPanel_Feedback : System.Web.UI.Page
 
         if (txtMessage.Text.ToString().Trim() != "")
         {
-            entFeedback.FeedbackDetail = txtMessage.ToString().Trim();
+            entFeedback.FeedbackDetail = txtMessage.Text.ToString().Trim();
         }
         if(balFeedback.Insert(entFeedback))
         {
-            msgSuccess.InnerHtml = txtName.Text.ToString().Trim() + " We Recieved Your valuable Feedback";
+            msgSuccess.InnerText = txtName.Text.ToString().Trim() + " We Recieved Your valuable Feedback";
             blockSuccess.Visible = true;
             txtMessage.Text = "";
             txtEmail.Text = "";
@@ -66,7 +66,7 @@ public partial class UserPanel_Feedback : System.Web.UI.Page
         }
         else
         {
-            msgDanger.InnerHtml = balFeedback.Message;
+            msgDanger.InnerText = balFeedback.Message;
             blockDanger.Visible = true;
         }
 

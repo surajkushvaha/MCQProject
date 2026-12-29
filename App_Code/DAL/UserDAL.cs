@@ -54,7 +54,7 @@ namespace MCQProject
                         objCmd.CommandType = CommandType.StoredProcedure;
                         objCmd.CommandText = "PR_UserTable_Insert";
                         objCmd.Parameters.Add("@Email", SqlDbType.VarChar).Value = entUser.Email;
-                        objCmd.Parameters.Add("@Password", SqlDbType.VarChar).Value = entUser.Password;
+                        objCmd.Parameters.Add("@Password", SqlDbType.VarChar).Value = PasswordHasher.Hash(entUser.Password.Value);
                         objCmd.Parameters.Add("@DisplayName", SqlDbType.VarChar).Value = entUser.DisplayName;
                         objCmd.Parameters.Add("@MobileNo", SqlDbType.VarChar).Value = entUser.MobileNo;
                         objCmd.Parameters.Add("@Address", SqlDbType.VarChar).Value = entUser.Address;
@@ -111,7 +111,7 @@ namespace MCQProject
                         objCmd.Parameters.Add("@UserID", SqlDbType.Int).Value = entUser.UserID;
 
                         objCmd.Parameters.Add("@Email", SqlDbType.VarChar).Value = entUser.Email;
-                        objCmd.Parameters.Add("@Password", SqlDbType.VarChar).Value = entUser.Password;
+                        objCmd.Parameters.Add("@Password", SqlDbType.VarChar).Value = PasswordHasher.Hash(entUser.Password.Value);
                         objCmd.Parameters.Add("@DisplayName", SqlDbType.VarChar).Value = entUser.DisplayName;
                         objCmd.Parameters.Add("@MobileNo", SqlDbType.VarChar).Value = entUser.MobileNo;
                         objCmd.Parameters.Add("@Address", SqlDbType.VarChar).Value = entUser.Address;
@@ -229,7 +229,7 @@ namespace MCQProject
                                 {
                                     if (!objSDR["Password"].Equals(DBNull.Value))
                                     {
-                                        if (objSDR["Password"].ToString().Trim() == Password)
+                                        if (PasswordHasher.Verify(Password.Value, objSDR["Password"].ToString().Trim()))
                                         {
                                             return true;
                                         }
@@ -380,14 +380,15 @@ namespace MCQProject
                     {
                         #region Prepare Command
 
-                        objCmd.CommandType = CommandType.StoredProcedure;
-                        objCmd.CommandText = "PR_UserTable_SelectByUsernamePassword";
-                        objCmd.Parameters.AddWithValue("@Password", Password);
+                        objCmd.CommandType = CommandType.Text;
+                        objCmd.CommandText = "SELECT * FROM [dbo].[UserTable] WHERE [Email] = @Email";
                         objCmd.Parameters.AddWithValue("@Email", Email);
                         #endregion Prepare Command
 
                         #region Read Data & Set Controls
                         UserENT entUser = new UserENT();
+
+                        string storedPassword = null;
 
                         SqlDataReader objSDR = objCmd.ExecuteReader();
 
@@ -395,6 +396,12 @@ namespace MCQProject
                         {
                             while (objSDR.Read())
                             {
+                                storedPassword = objSDR["Password"].ToString().Trim();
+                                if (Password.IsNull || !PasswordHasher.Verify(Password.Value, storedPassword))
+                                {
+                                    Message = "Wrong Email and Passsword";
+                                    return null;
+                                }
                                 if (!objSDR["UserID"].Equals(DBNull.Value))
                                 {
                                     entUser.UserID = Convert.ToInt32(objSDR["UserID"].ToString().Trim());
@@ -440,6 +447,11 @@ namespace MCQProject
                             Message = "Wrong Email and Passsword";
                             return null;
                         }
+                        objSDR.Close();
+
+                        if (!PasswordHasher.IsHashed(storedPassword))
+                            ReplacePlainTextPassword(objCon, entUser.UserID, Password);
+
                         return entUser;
                         #endregion Read Data & Set Controls
 
@@ -463,6 +475,19 @@ namespace MCQProject
             }
         }
         #endregion SelctByEmailPassword
+
+        #region ReplacePlainTextPassword
+        private static void ReplacePlainTextPassword(SqlConnection objCon, SqlInt32 UserID, SqlString Password)
+        {
+            using (SqlCommand objCmd = objCon.CreateCommand())
+            {
+                objCmd.CommandText = "UPDATE [dbo].[UserTable] SET [Password] = @Password WHERE [UserID] = @UserID";
+                objCmd.Parameters.AddWithValue("@Password", PasswordHasher.Hash(Password.Value));
+                objCmd.Parameters.AddWithValue("@UserID", UserID);
+                objCmd.ExecuteNonQuery();
+            }
+        }
+        #endregion ReplacePlainTextPassword
 
     }
 }

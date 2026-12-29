@@ -137,7 +137,6 @@
         <script src='<%= ResolveUrl("~/Content/plugins/global/plugins.bundle.js") %>'></script>
         <script src='<%= ResolveUrl("~/Content/js/scripts.bundle.js")%>'></script>
         <script src='<%= ResolveUrl("~/Content/plugins/custom/datatables/datatables.bundle.js")%>'></script>
-        <script src='<%= ResolveUrl("~/Content/js/custom/documentation/editors/quill/basic.js")%>'></script>
         <script src='<%= ResolveUrl("~/Content/js/widgets.bundle.js")%>'></script>
         <script src='<%= ResolveUrl("~/Content/js/custom/widgets.js")%>'></script>
         <script src='<%= ResolveUrl("~/Content/js/custom/apps/chat/chat.js")%>'></script>
