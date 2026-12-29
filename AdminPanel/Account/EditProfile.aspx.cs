@@ -76,6 +76,10 @@ public partial class AdminPanel_Account_EditProfile : System.Web.UI.Page
         {
             strErrMsg += "Password should be matched </br>";
         }
+        if (fuAvatar.HasFile && !ImageUpload.IsAllowed(fuAvatar.FileName))
+        {
+            strErrMsg += "Photo must be a JPG, PNG, GIF or WebP picture </br>";
+        }
         if (strErrMsg != "")
         {
             msgDanger.InnerText = strErrMsg;
@@ -211,10 +215,13 @@ public partial class AdminPanel_Account_EditProfile : System.Web.UI.Page
         String strExtension = "";
         String strFileType = "";
         String strFileSize = "";
-        String userUniqueness =entUser.UserID.ToString().Trim() + "_" +entUser.DisplayName.ToString().Trim();
+        String userUniqueness =entUser.UserID.ToString().Trim() + "_User";
         String folderPath = "~/userContent/" + userUniqueness + "/";
         String abosoluteFolderPath = Server.MapPath(folderPath);
         #endregion Variables for photo
+
+        // Read from the database, because a hidden field could name any file on the site
+        UserENT entSaved = new UserBAL().SelectByUserID(entUser.UserID);
 
         if (fuAvatar.HasFile)
         {
@@ -240,12 +247,14 @@ public partial class AdminPanel_Account_EditProfile : System.Web.UI.Page
 
             }
                 #region Delete photo if available before
-                String AbsolutePath = ResolveUrl(hfBgImg.Value);
-                FileInfo file = new FileInfo(Server.MapPath(AbsolutePath));
-                if (file.Exists)
+                if (entSaved != null && !entSaved.PhotoPath.IsNull && entSaved.PhotoPath.Value.StartsWith("~/userContent/"))
                 {
-                    file.Delete();
+                    FileInfo file = new FileInfo(Server.MapPath(entSaved.PhotoPath.Value));
+                    if (file.Exists)
+                    {
+                        file.Delete();
 
+                    }
                 }
                 #endregion Delete photo if available before
             fuAvatar.SaveAs(abosoluteFolderPath + fileName.ToString().Trim());
@@ -254,10 +263,13 @@ public partial class AdminPanel_Account_EditProfile : System.Web.UI.Page
         else
         {
             #region If File Not selected
-                strFileName = hfBgImg.Value;
-                strFileType = hfImgType.Value;
-                strExtension = hfImgExtension.Value;
-                strFileSize = hfImgSize.Value;
+            if (entSaved != null)
+            {
+                entUser.PhotoPath = entSaved.PhotoPath;
+                entUser.PhotoFileType = entSaved.PhotoFileType;
+                entUser.PhotoFileExtension = entSaved.PhotoFileExtension;
+                entUser.PhotoFileSize = entSaved.PhotoFileSize;
+            }
             #endregion If File Not selected
         }
         if (strFileName != null && strFileName != "")

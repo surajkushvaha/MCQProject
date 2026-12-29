@@ -142,7 +142,7 @@
                                         Forgot Password ?
                                     </div>
                                 </div>
-                                <asp:TextBox runat="server" ID="txtPassword" class="form-control form-control-solid"
+                                <asp:TextBox runat="server" ID="txtPassword" TextMode="Password" class="form-control form-control-solid"
                                     name="Password" value="" />
                                 <div class="fv-plugins-message-container invalid-feedback"></div>
                             </div>
